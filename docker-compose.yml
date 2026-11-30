@@ -1,7 +1,6 @@
 # =====================================================================
-# docker-compose.yml : Phase 1 — infrastructure de la Smart Factory (1 usine)
-# Services : mosquitto (MQTT), postgres (entrepôt), airflow (init + webserver + scheduler)
-# FastAPI et le simulateur seront ajoutés en Phase 2.
+# docker-compose.yml : Phase 2 — infrastructure + simulateur + API d'ingestion
+# Services : mosquitto, postgres, airflow (init + webserver + scheduler), api, simulator
 # =====================================================================
 
 name: smart_factory  # nom du projet Compose : préfixe des conteneurs, réseaux et volumes
@@ -121,6 +120,68 @@ services:
     depends_on:
       airflow-init:
         condition: service_completed_successfully  # attend la fin de l'initialisation
+
+  # -------------------------------------------------------------------
+  # 6) api : FastAPI qui consomme MQTT (QoS 1), valide et écrit dans raw.*
+  # -------------------------------------------------------------------
+  api:
+    build:
+      context: ./api
+    container_name: sf_api
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TOPIC_ROOT: ${MQTT_TOPIC_ROOT:-usine}
+      MQTT_CLIENT_ID: sf_api_ingestor
+      API_BATCH_SIZE: ${API_BATCH_SIZE:-1000}
+      API_FLUSH_INTERVAL: ${API_FLUSH_INTERVAL:-1.0}
+      SEEDS_DIR: /app/seeds
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./dbt/seeds:/app/seeds:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # -------------------------------------------------------------------
+  # 7) simulator : publie télémétrie, états, production et alarmes des 27 machines
+  # -------------------------------------------------------------------
+  simulator:
+    build:
+      context: ./simulator
+    container_name: sf_simulator
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TOPIC_ROOT: ${MQTT_TOPIC_ROOT:-usine}
+      SIM_INTERVAL_SECONDS: ${SIM_INTERVAL_SECONDS:-5}
+      SIM_SPEEDUP: ${SIM_SPEEDUP:-60}
+      SIM_ANOMALY_RATE: ${SIM_ANOMALY_RATE:-0.02}
+      SIM_TIMEZONE: ${SIM_TIMEZONE:-Europe/Paris}
+      SIM_START_AT_SHIFT_OPEN: ${SIM_START_AT_SHIFT_OPEN:-true}
+      SIM_SEEDS_DIR: /app/seeds
+    volumes:
+      - ./dbt/seeds:/app/seeds:ro
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      api:
+        condition: service_healthy
 
 # ---------------------------------------------------------------------
 # Volumes nommés : les données survivent à `docker compose down`
