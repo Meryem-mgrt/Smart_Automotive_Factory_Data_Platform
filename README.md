@@ -21,7 +21,7 @@ Odoo ⇄ Airflow (API)        Keycloak = authentification (Phase 8)
 | 0 | Cadrage, dépôt, référentiels (seeds) | fait |
 | 1 | Infrastructure Docker Compose | fait |
 | 2 | Simulateur + ingestion MQTT/FastAPI | livrée, à tester avec `make check2` |
-| 3 | Airflow + DBT | à faire |
+| 3 | Airflow + DBT (staging, marts, TRS/MTBF) | livrée, à tester avec `make check3` |
 | 4 | Intégration Odoo | à faire |
 | 5 | IA (anomalies, maintenance prédictive) | à faire |
 | 6 | Power BI | à faire |
@@ -47,13 +47,15 @@ Odoo ⇄ Airflow (API)        Keycloak = authentification (Phase 8)
 | `powerbi/` | fichier `.pbix` et captures (Phase 6) |
 | `tests/` | tests d'intégration de bout en bout |
 
-## Démarrage (Phases 1 & 2)
+## Démarrage (Phases 1, 2 & 3)
 
 ```bash
 cp .env.example .env     # puis changer les mots de passe
 make up                  # démarre Mosquitto, PostgreSQL, Airflow, API et Simulateur
 make check               # vérifie schémas, tables raw, MQTT et Airflow
 make check2              # vérifie l'API FastAPI, le simulateur et l'ingestion dans raw
+make dbt                 # exécute le pipeline DBT (seeds ref + staging + marts)
+make check3              # vérifie seeds, staging, marts TRS/MTBF et DAG Airflow
 ```
 
 - API FastAPI (Swagger) : http://localhost:8000/docs

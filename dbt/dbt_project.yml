@@ -1,0 +1,28 @@
+name: smart_factory
+version: "1.0.0"
+config-version: 2
+
+profile: smart_factory
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  factory_tz: "Europe/Paris"
+
+seeds:
+  smart_factory:
+    +schema: ref
+
+models:
+  smart_factory:
+    staging:
+      +schema: staging
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table

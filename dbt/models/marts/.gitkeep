@@ -1,0 +1,3 @@
+-- Mettre à jour le dag Airflow pour ajouter dbt
+-- Ce script est mis dans le dag directement
+

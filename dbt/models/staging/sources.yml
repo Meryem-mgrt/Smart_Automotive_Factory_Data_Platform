@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Messages MQTT bruts ingérés par FastAPI"
+    tables:
+      - name: telemetry
+        description: "Mesures de télémétrie capteurs toutes les 5 secondes"
+      - name: state_events
+        description: "Changements d'état des machines"
+      - name: production_events
+        description: "Événements de pièces produites (BON/REBUT)"
+      - name: alarms
+        description: "Alarmes seuils et pannes"
+      - name: rejected_messages
+        description: "Messages rejetés par la validation Pydantic"

@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: ref
+    schema: ref
+    description: "Référentiels chargés par DBT seeds"
+    tables:
+      - name: machines
+      - name: lines
+      - name: products
+      - name: shifts
+      - name: stop_codes
+      - name: defect_codes
+      - name: sensor_profiles

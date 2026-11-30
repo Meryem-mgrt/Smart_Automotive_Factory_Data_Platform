@@ -1,7 +1,7 @@
 # =====================================================================
 # Makefile : raccourcis du projet (toutes les commandes passent par Docker)
 # =====================================================================
-.PHONY: help up down ps logs psql check check2 test reset
+.PHONY: help up down ps logs psql check check2 check3 dbt test reset
 
 help:  ## Liste les commandes
 	@echo "make up     : démarre l'infrastructure (avec build si besoin)"
@@ -11,6 +11,8 @@ help:  ## Liste les commandes
 	@echo "make psql   : console SQL dans la base factory_dw"
 	@echo "make check  : vérifie la Phase 1 de bout en bout"
 	@echo "make check2 : vérifie la Phase 2 (API + simulateur + raw)"
+	@echo "make check3 : vérifie la Phase 3 (seeds + staging + marts + DAG)"
+	@echo "make dbt    : exécute le pipeline DBT complet (seeds + run + test)"
 	@echo "make test   : lance la suite de tests unitaires pytest"
 	@echo "make reset  : DÉTRUIT les volumes (données perdues) et repart de zéro"
 
@@ -34,6 +36,13 @@ check:  ## Lance le script de vérification Phase 1
 
 check2:  ## Lance le script de vérification Phase 2
 	bash scripts/check_phase2.sh
+
+check3:  ## Lance le script de vérification Phase 3
+	bash scripts/check_phase3.sh
+
+dbt:  ## Lance le pipeline DBT complet dans Docker
+	docker compose -f docker-compose.yml -f dbt/docker-compose.dbt.yml \
+	  --profile dbt run --rm dbt
 
 test:  ## Lance les tests unitaires pytest
 	pytest -q

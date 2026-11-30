@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: dim_machines
+    description: "Dimension des 27 machines de l'usine"
+    columns:
+      - name: machine_id
+        tests: [unique, not_null]
+      - name: line_id
+        tests: [not_null]
+
+  - name: dim_dates
+    description: "Dimension calendrier (jour × poste)"
+    columns:
+      - name: date_day
+        tests: [not_null]
+
+  - name: dim_stop_reasons
+    description: "Dimension codes d'arrêt"
+    columns:
+      - name: stop_code
+        tests: [unique, not_null]
+
+  - name: fct_production
+    description: "Faits de production par pièce"
+    columns:
+      - name: message_id
+        tests: [unique, not_null]
+      - name: machine_id
+        tests: [not_null]
+      - name: is_good
+        tests: [not_null]
+
+  - name: fct_stops
+    description: "Intervalles d'arrêt calculés"
+    columns:
+      - name: stop_id
+        tests: [unique, not_null]
+      - name: duration_s
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 86400
+              config:
+                severity: warn
+
+  - name: oee_by_machine_shift
+    description: "TRS par machine et par poste"
+    columns:
+      - name: oee
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 1
+              config:
+                severity: warn
+
+  - name: oee_by_line_day
+    description: "TRS agrégé par ligne et par jour"
+
+  - name: mtbf_mttr_by_machine
+    description: "MTBF et MTTR par machine"
+    columns:
+      - name: machine_id
+        tests: [unique, not_null]
+
+  - name: pareto_stops_by_code
+    description: "Pareto des arrêts par code"
+    columns:
+      - name: stop_code
+        tests: [unique, not_null]
+
+  - name: pareto_defects_by_code
+    description: "Pareto des rebuts par code défaut"

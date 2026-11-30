@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: stg_telemetry
+    description: "Télémétrie nettoyée et typée"
+    columns:
+      - name: message_id
+        tests: [unique, not_null]
+      - name: machine_id
+        tests: [not_null]
+      - name: ts
+        tests: [not_null]
+      - name: machine_state
+        tests:
+          - accepted_values:
+              values: ['RUN', 'IDLE', 'STOP', 'FAULT', 'MAINT']
+
+  - name: stg_state_events
+    description: "Changements d'état nettoyés"
+    columns:
+      - name: message_id
+        tests: [unique, not_null]
+      - name: machine_id
+        tests: [not_null]
+      - name: machine_state
+        tests:
+          - accepted_values:
+              values: ['RUN', 'IDLE', 'STOP', 'FAULT', 'MAINT']
+
+  - name: stg_production
+    description: "Événements de production nettoyés"
+    columns:
+      - name: message_id
+        tests: [unique, not_null]
+      - name: machine_id
+        tests: [not_null]
+      - name: production_result
+        tests:
+          - accepted_values:
+              values: ['GOOD', 'SCRAP']
+
+  - name: stg_alarms
+    description: "Alarmes nettoyées"
+    columns:
+      - name: message_id
+        tests: [unique, not_null]
+      - name: machine_id
+        tests: [not_null]
+      - name: severity
+        tests:
+          - accepted_values:
+              values: ['INFO', 'WARNING', 'CRITICAL']
