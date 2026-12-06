@@ -52,7 +52,7 @@ combined AS (
     FROM production_agg p
     LEFT JOIN unplanned_stops u
         ON p.machine_id = u.machine_id AND p.date_day = u.date_day AND p.shift_id = u.shift_id
-    LEFT JOIN {{ ref('dim_machines') }} m USING (machine_id)
+    LEFT JOIN {{ ref('dim_machines') }} m ON p.machine_id = m.machine_id
 )
 SELECT
     machine_id,
