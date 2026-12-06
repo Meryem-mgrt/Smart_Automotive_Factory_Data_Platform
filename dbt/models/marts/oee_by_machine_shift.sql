@@ -72,7 +72,10 @@ SELECT
     ) AS availability,
     -- Performance
     ROUND(
-        LEAST(1, (total_pieces * theoretical_cycle_s)::numeric / NULLIF(available_s - unplanned_stop_s, 0)),
+        GREATEST(
+            0,
+            LEAST(1, (total_pieces * theoretical_cycle_s)::numeric / NULLIF(GREATEST(0, available_s - unplanned_stop_s), 0))
+        ),
         4
     ) AS performance,
     -- Qualité
@@ -83,7 +86,10 @@ SELECT
     -- TRS / OEE
     ROUND(
         GREATEST(0, (available_s - unplanned_stop_s)::numeric / NULLIF(available_s, 0))
-        * LEAST(1, (total_pieces * theoretical_cycle_s)::numeric / NULLIF(available_s - unplanned_stop_s, 0))
+        * GREATEST(
+            0,
+            LEAST(1, (total_pieces * theoretical_cycle_s)::numeric / NULLIF(GREATEST(0, available_s - unplanned_stop_s), 0))
+        )
         * (good_pieces::numeric / NULLIF(total_pieces, 0)),
         4
     ) AS oee,

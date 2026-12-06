@@ -39,7 +39,7 @@ models:
       - name: duration_s
         tests:
           - not_null
-          - dbt_utils.accepted_range:
+          - accepted_range:
               min_value: 0
               max_value: 86400
               config:
@@ -50,7 +50,7 @@ models:
     columns:
       - name: oee
         tests:
-          - dbt_utils.accepted_range:
+          - accepted_range:
               min_value: 0
               max_value: 1
               config:
@@ -73,3 +73,13 @@ models:
 
   - name: pareto_defects_by_code
     description: "Pareto des rebuts par code défaut"
+
+  - name: fct_telemetry_5min
+    description: "Agrégation des capteurs par tranches de 5 minutes"
+    columns:
+      - name: telemetry_bucket_id
+        tests: [unique, not_null]
+      - name: machine_id
+        tests: [not_null]
+      - name: bucket_5min
+        tests: [not_null]

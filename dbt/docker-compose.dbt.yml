@@ -18,4 +18,4 @@ services:
       postgres:
         condition: service_healthy
     working_dir: /app
-    entrypoint: ["bash", "-c", "dbt deps && dbt seed --full-refresh && dbt run && dbt test --store-failures && echo 'DBT PIPELINE OK'"]
+    entrypoint: ["bash", "-c", "dbt seed --full-refresh && dbt run && dbt test --store-failures && echo 'DBT PIPELINE OK'"]

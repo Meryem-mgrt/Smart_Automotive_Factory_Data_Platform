@@ -1,24 +1,18 @@
 """
-DAG Phase 3 : seeds DBT → staging → marts
-Fréquence : toutes les 30 minutes (heure locale usine)
+DAG Phase 3 : seeds DBT -> staging -> marts -> tests
+Fréquence : toutes les 30 minutes
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from airflow import DAG
 from airflow.operators.bash import BashOperator
 
+from airflow import DAG
+
 DBT_DIR = "/opt/airflow/dbt"
-DBT_ENV = {
-    "POSTGRES_HOST": "postgres",
-    "POSTGRES_PORT": "5432",
-    "POSTGRES_USER": "{{ conn.factory_db.login }}",
-    "POSTGRES_PASSWORD": "{{ conn.factory_db.password }}",
-    "POSTGRES_DB": "factory_dw",
-    "DBT_PROFILES_DIR": DBT_DIR,
-}
+DBT_ENV = {"DBT_PROFILES_DIR": DBT_DIR}
 
 default_args = {
     "owner": "data-team",
@@ -30,7 +24,7 @@ default_args = {
 
 with DAG(
     dag_id="dbt_factory_pipeline",
-    description="Exécute les seeds, le staging et les marts DBT de l'usine",
+    description="Exécute les seeds, le staging, les marts et les tests DBT de l'usine",
     schedule="*/30 * * * *",
     start_date=datetime(2026, 11, 1),
     catchup=False,
@@ -38,35 +32,25 @@ with DAG(
     default_args=default_args,
     tags=["dbt", "phase3", "smart-factory"],
 ) as dag:
-
-    deps = BashOperator(
-        task_id="dbt_deps",
-        bash_command=f"cd {DBT_DIR} && dbt deps --profiles-dir {DBT_DIR}",
-        env=DBT_ENV,
-    )
-
     seeds = BashOperator(
         task_id="dbt_seed",
         bash_command=f"cd {DBT_DIR} && dbt seed --profiles-dir {DBT_DIR} --full-refresh",
         env=DBT_ENV,
+        append_env=True,
     )
 
     staging = BashOperator(
         task_id="dbt_run_staging",
-        bash_command=(
-            f"cd {DBT_DIR} && dbt run --profiles-dir {DBT_DIR} "
-            "--select staging --target dev"
-        ),
+        bash_command=f"cd {DBT_DIR} && dbt run --profiles-dir {DBT_DIR} --select staging --target dev",
         env=DBT_ENV,
+        append_env=True,
     )
 
     marts = BashOperator(
         task_id="dbt_run_marts",
-        bash_command=(
-            f"cd {DBT_DIR} && dbt run --profiles-dir {DBT_DIR} "
-            "--select marts --target dev"
-        ),
+        bash_command=f"cd {DBT_DIR} && dbt run --profiles-dir {DBT_DIR} --select marts --target dev",
         env=DBT_ENV,
+        append_env=True,
     )
 
     tests = BashOperator(
@@ -76,6 +60,7 @@ with DAG(
             "--select staging marts --store-failures"
         ),
         env=DBT_ENV,
+        append_env=True,
     )
 
-    deps >> seeds >> staging >> marts >> tests
+    seeds >> staging >> marts >> tests

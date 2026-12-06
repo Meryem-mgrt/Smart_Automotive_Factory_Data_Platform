@@ -9,7 +9,7 @@ name: smart_factory  # nom du projet Compose : préfixe des conteneurs, réseaux
 # Bloc réutilisable : configuration commune aux trois services Airflow
 # ---------------------------------------------------------------------
 x-airflow-common: &airflow-common
-  image: apache/airflow:2.9.3-python3.11  # image officielle, version figée pour la reproductibilité
+  image: apache/airflow:2.9.3-python3.11  # image officielle en cache local ; dbt-postgres peut être exécuté via `make dbt` ou un venv dédié
   user: "${AIRFLOW_UID:-50000}:0"  # utilisateur du conteneur (évite les problèmes de droits sur les volumes)
   environment:
     AIRFLOW__CORE__EXECUTOR: LocalExecutor  # exécute les tâches en local (pas besoin de Celery ni Redis)
@@ -19,6 +19,11 @@ x-airflow-common: &airflow-common
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${AIRFLOW_DB}
     # connexion Airflow "factory_db" vers l'entrepôt (utilisée par les DAG via PostgresHook)
     AIRFLOW_CONN_FACTORY_DB: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
   volumes:
     - ./airflow/dags:/opt/airflow/dags  # les DAG, modifiables sans reconstruire l'image
     - ./airflow/logs:/opt/airflow/logs  # journaux d'exécution
