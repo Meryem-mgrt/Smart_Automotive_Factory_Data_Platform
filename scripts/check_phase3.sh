@@ -31,8 +31,7 @@ OEE_COUNT=$(docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGR
 [ "$OEE_COUNT" -gt 0 ] && ok "oee_by_machine_shift alimentée ($OEE_COUNT lignes)" || fail "aucun TRS calculé"
 
 echo "5) DAG Airflow : dbt_factory_pipeline visible"
-DAG_STATUS=$(curl -fsS -u "${AIRFLOW_ADMIN_USER}:${AIRFLOW_ADMIN_PASSWORD}" \
-  "http://localhost:8080/api/v1/dags/dbt_factory_pipeline" 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('dag_id','NOT_FOUND'))" 2>/dev/null || echo "NOT_FOUND")
-[ "$DAG_STATUS" = "dbt_factory_pipeline" ] && ok "DAG dbt_factory_pipeline visible dans Airflow" || fail "DAG non trouvé ($DAG_STATUS)"
+docker compose exec -T airflow-scheduler airflow dags list 2>/dev/null | grep -q "dbt_factory_pipeline" \
+  && ok "DAG dbt_factory_pipeline visible dans Airflow" || fail "DAG dbt_factory_pipeline non trouvé"
 
 echo "Phase 3 validée."
