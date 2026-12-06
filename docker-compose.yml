@@ -9,11 +9,15 @@ name: smart_factory  # nom du projet Compose : préfixe des conteneurs, réseaux
 # Bloc réutilisable : configuration commune aux trois services Airflow
 # ---------------------------------------------------------------------
 x-airflow-common: &airflow-common
-  image: apache/airflow:2.9.3-python3.11  # image officielle en cache local ; dbt-postgres peut être exécuté via `make dbt` ou un venv dédié
+  build:
+    context: ./airflow  # dossier qui contient le Dockerfile (image Airflow + dbt-postgres dans un venv dédié)
+    dockerfile: Dockerfile  # sans ce build, la commande `dbt` n'existe pas dans le conteneur et le DAG échoue
+  image: smart_factory-airflow:2.9.3  # nom de l'image construite, partagé par airflow-init, webserver et scheduler
   user: "${AIRFLOW_UID:-50000}:0"  # utilisateur du conteneur (évite les problèmes de droits sur les volumes)
   environment:
     AIRFLOW__CORE__EXECUTOR: LocalExecutor  # exécute les tâches en local (pas besoin de Celery ni Redis)
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"  # ne charge pas les DAG d'exemple
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"  # les DAG démarrent actifs (sinon le planning de 30 min ne tourne jamais)
     AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY}  # clé de session du webserver (depuis .env)
     # base de métadonnées d'Airflow : base "airflow" dans le même serveur PostgreSQL
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${AIRFLOW_DB}

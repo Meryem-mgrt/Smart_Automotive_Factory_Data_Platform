@@ -13,6 +13,7 @@ clean-targets: ["target", "dbt_packages"]
 
 vars:
   factory_tz: "Europe/Paris"
+  telemetry_interval_s: 5  # un message de télémétrie toutes les 5 s simulées par machine (sert au calcul du temps de marche)
 
 seeds:
   smart_factory:

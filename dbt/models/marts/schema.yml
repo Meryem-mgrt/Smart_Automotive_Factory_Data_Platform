@@ -1,43 +1,68 @@
 version: 2
 
 models:
+  # ------------------------- Dimensions -------------------------
   - name: dim_machines
     description: "Dimension des 27 machines de l'usine"
     columns:
       - name: machine_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: line_id
-        tests: [not_null]
+        data_tests: [not_null]
 
   - name: dim_dates
     description: "Dimension calendrier (jour × poste)"
+    data_tests:
+      # une seule ligne par couple (jour, poste)
+      - unique_combination:
+          columns: [date_day, shift_id]
     columns:
       - name: date_day
-        tests: [not_null]
+        data_tests: [not_null]
+      - name: shift_id
+        data_tests: [not_null]
 
   - name: dim_stop_reasons
     description: "Dimension codes d'arrêt"
     columns:
       - name: stop_code
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
 
+  # --------------------------- Faits ----------------------------
   - name: fct_production
     description: "Faits de production par pièce"
     columns:
       - name: message_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: machine_id
-        tests: [not_null]
+        data_tests:
+          - not_null
+          # clé étrangère vers la dimension machines (modèle en étoile)
+          - relationships:
+              to: ref('dim_machines')
+              field: machine_id
       - name: is_good
-        tests: [not_null]
+        data_tests: [not_null]
 
   - name: fct_stops
     description: "Intervalles d'arrêt calculés"
     columns:
       - name: stop_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
+      - name: machine_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_machines')
+              field: machine_id
+      - name: stop_code
+        data_tests:
+          # les valeurs NULL sont ignorées par `relationships` : seuls les codes inconnus font échouer le test
+          - relationships:
+              to: ref('dim_stop_reasons')
+              field: stop_code
       - name: duration_s
-        tests:
+        data_tests:
           - not_null
           - accepted_range:
               min_value: 0
@@ -45,11 +70,34 @@ models:
               config:
                 severity: warn
 
+  - name: fct_telemetry_5min
+    description: "Agrégation des capteurs par tranches de 5 minutes"
+    columns:
+      - name: telemetry_bucket_id
+        data_tests: [unique, not_null]
+      - name: machine_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_machines')
+              field: machine_id
+      - name: bucket_5min
+        data_tests: [not_null]
+
+  # ----------------------------- KPI ----------------------------
   - name: oee_by_machine_shift
     description: "TRS par machine et par poste"
+    data_tests:
+      - unique_combination:
+          columns: [machine_id, date_day, shift_id]
     columns:
+      - name: machine_id
+        data_tests:
+          - relationships:
+              to: ref('dim_machines')
+              field: machine_id
       - name: oee
-        tests:
+        data_tests:
           - accepted_range:
               min_value: 0
               max_value: 1
@@ -58,28 +106,29 @@ models:
 
   - name: oee_by_line_day
     description: "TRS agrégé par ligne et par jour"
+    data_tests:
+      - unique_combination:
+          columns: [line_id, date_day]
 
   - name: mtbf_mttr_by_machine
-    description: "MTBF et MTTR par machine"
+    description: "MTBF et MTTR par machine (temps de marche réel ; NULL si aucune panne)"
     columns:
       - name: machine_id
-        tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('dim_machines')
+              field: machine_id
 
   - name: pareto_stops_by_code
     description: "Pareto des arrêts par code"
     columns:
       - name: stop_code
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
 
   - name: pareto_defects_by_code
-    description: "Pareto des rebuts par code défaut"
-
-  - name: fct_telemetry_5min
-    description: "Agrégation des capteurs par tranches de 5 minutes"
-    columns:
-      - name: telemetry_bucket_id
-        tests: [unique, not_null]
-      - name: machine_id
-        tests: [not_null]
-      - name: bucket_5min
-        tests: [not_null]
+    description: "Pareto des rebuts par code défaut et par ligne"
+    data_tests:
+      - unique_combination:
+          columns: [defect_code, line_id]

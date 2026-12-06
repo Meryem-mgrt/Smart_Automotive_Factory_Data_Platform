@@ -5,13 +5,13 @@ models:
     description: "Télémétrie nettoyée et typée"
     columns:
       - name: message_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: machine_id
-        tests: [not_null]
+        data_tests: [not_null]
       - name: ts
-        tests: [not_null]
+        data_tests: [not_null]
       - name: machine_state
-        tests:
+        data_tests:
           - accepted_values:
               values: ['RUN', 'IDLE', 'STOP', 'FAULT', 'MAINT']
 
@@ -19,11 +19,11 @@ models:
     description: "Changements d'état nettoyés"
     columns:
       - name: message_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: machine_id
-        tests: [not_null]
+        data_tests: [not_null]
       - name: machine_state
-        tests:
+        data_tests:
           - accepted_values:
               values: ['RUN', 'IDLE', 'STOP', 'FAULT', 'MAINT']
 
@@ -31,11 +31,11 @@ models:
     description: "Événements de production nettoyés"
     columns:
       - name: message_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: machine_id
-        tests: [not_null]
+        data_tests: [not_null]
       - name: production_result
-        tests:
+        data_tests:
           - accepted_values:
               values: ['GOOD', 'SCRAP']
 
@@ -43,10 +43,10 @@ models:
     description: "Alarmes nettoyées"
     columns:
       - name: message_id
-        tests: [unique, not_null]
+        data_tests: [unique, not_null]
       - name: machine_id
-        tests: [not_null]
+        data_tests: [not_null]
       - name: severity
-        tests:
+        data_tests:
           - accepted_values:
               values: ['INFO', 'WARNING', 'CRITICAL']
