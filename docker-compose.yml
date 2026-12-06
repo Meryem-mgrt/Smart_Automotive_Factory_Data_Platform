@@ -28,6 +28,10 @@ x-airflow-common: &airflow-common
     POSTGRES_USER: ${POSTGRES_USER}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     POSTGRES_DB: ${POSTGRES_DB}
+    ODOO_URL: http://odoo:8069  # adresse d'Odoo vue depuis Airflow (nom du service Docker, pas localhost)
+    ODOO_DB: ${ODOO_DB}  # base Odoo, lue depuis .env
+    ODOO_ADMIN_LOGIN: ${ODOO_ADMIN_LOGIN}  # identifiant Odoo, lu depuis .env
+    ODOO_ADMIN_PASSWORD: ${ODOO_ADMIN_PASSWORD}  # mot de passe Odoo, lu depuis .env
   volumes:
     - ./airflow/dags:/opt/airflow/dags  # les DAG, modifiables sans reconstruire l'image
     - ./airflow/logs:/opt/airflow/logs  # journaux d'exécution
@@ -192,9 +196,44 @@ services:
       api:
         condition: service_healthy
 
+
+  # -------------------------------------------------------------------
+  # 8) odoo : ERP/MES (Fabrication, Maintenance, Inventaire, CRM) — Phase 4
+  #    Profil "odoo" : démarré seulement à la demande (Odoo consomme environ 1 à 2 Go de RAM)
+  # -------------------------------------------------------------------
+  
+  odoo:
+    image: odoo:17.0  # Odoo 17 Community, version figée
+    container_name: sf_odoo  # nom lisible du conteneur
+    restart: unless-stopped  # redémarrage automatique
+    profiles: ["odoo"]  # ne démarre pas avec un simple `docker compose up` : voir la commande plus bas
+    environment:
+      ODOO_DB: ${ODOO_DB}  # nom de la base Odoo, lu depuis .env
+      ODOO_MASTER_PASSWORD: ${ODOO_MASTER_PASSWORD}  # mot de passe maître, lu depuis .env
+      ODOO_ADMIN_LOGIN: ${ODOO_ADMIN_LOGIN}  # identifiant de l'administrateur Odoo, lu depuis .env
+      ODOO_ADMIN_PASSWORD: ${ODOO_ADMIN_PASSWORD}  # mot de passe de l'administrateur Odoo, lu depuis .env
+      DB_HOST: postgres  # serveur PostgreSQL (le service Docker `postgres`)
+      DB_USER: ${POSTGRES_USER}  # compte PostgreSQL utilisé par Odoo (doit pouvoir créer la base `odoo`)
+      DB_PASSWORD: ${POSTGRES_PASSWORD}  # son mot de passe, lu depuis .env
+    command:
+      - sh  # on écrit d'abord le fichier de config, puis on lance Odoo
+      - -c
+      - |
+        printf '[options]\nadmin_passwd = %s\ndb_host = %s\ndb_port = 5432\ndb_user = %s\ndb_password = %s\ndbfilter = ^%s$$\n' "$$ODOO_MASTER_PASSWORD" "$$DB_HOST" "$$DB_USER" "$$DB_PASSWORD" "$$ODOO_DB" > /tmp/odoo.conf && exec odoo -c /tmp/odoo.conf
+    ports:
+      - "${ODOO_PORT:-8069}:8069"  # interface web : http://localhost:8069
+    volumes:
+      - odoo_data:/var/lib/odoo  # fichiers Odoo persistants (pièces jointes, sessions)
+    depends_on:
+      postgres:
+        condition: service_healthy  # attend que PostgreSQL accepte les connexions
+
+
+
 # ---------------------------------------------------------------------
 # Volumes nommés : les données survivent à `docker compose down`
 # ---------------------------------------------------------------------
 volumes:
   pgdata:  # données PostgreSQL
   mosquitto_data:  # données Mosquitto
+  odoo_data:  # fichiers persistants d'Odoo
