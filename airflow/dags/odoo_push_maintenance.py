@@ -78,7 +78,10 @@ def odoo_push_maintenance():
 
     @task
     def push_requests() -> dict:
-        from odoo_client import OdooClient, OdooError  # dossier plugins dans le chemin d'import d'Airflow
+        from odoo_client import (  # dossier plugins dans le chemin d'import d'Airflow
+            OdooClient,
+            OdooError,
+        )
 
         hook = PostgresHook(postgres_conn_id="factory_db")
         client = OdooClient()

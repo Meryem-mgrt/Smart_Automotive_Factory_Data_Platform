@@ -36,7 +36,10 @@ DEMO_PLAN = [
 def odoo_seed_demo_orders():
     @task
     def seed_orders() -> dict:
-        from odoo_client import OdooClient, OdooError  # dossier plugins dans le chemin d'import d'Airflow
+        from odoo_client import (  # dossier plugins dans le chemin d'import d'Airflow
+            OdooClient,
+            OdooError,
+        )
 
         client = OdooClient()  # connexion à Odoo (variables ODOO_* du conteneur)
 

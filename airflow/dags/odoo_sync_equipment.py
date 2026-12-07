@@ -34,7 +34,9 @@ default_args = {
 def odoo_sync_equipment():
     @task
     def sync_equipment() -> dict:
-        from odoo_client import OdooClient  # importé ici : le dossier plugins est dans le chemin d'import d'Airflow
+        from odoo_client import (
+            OdooClient,  # importé ici : le dossier plugins est dans le chemin d'import d'Airflow
+        )
 
         hook = PostgresHook(postgres_conn_id="factory_db")  # connexion définie dans docker-compose.yml
         machines = hook.get_records(

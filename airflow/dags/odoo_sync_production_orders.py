@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import logging  # journaux visibles dans les logs de la tâche Airflow
 import re  # extraction de la ligne (L1, L2, L3) depuis le champ "Origine"
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from airflow.decorators import dag, task
 from airflow.providers.postgres.hooks.postgres import PostgresHook
@@ -69,7 +69,7 @@ def odoo_sync_production_orders():
         last = hook.get_first("SELECT max(odoo_write_date) FROM odoo_sync.production_orders")[0]
         domain: list = []  # filtre Odoo : tout lire au premier passage
         if last:
-            last_utc = last.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")  # format attendu par Odoo
+            last_utc = last.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S")  # format attendu par Odoo
             domain = [("write_date", ">=", last_utc)]  # >= : relit la dernière ligne, sans risque grâce à l'upsert
 
         orders = client.search_read("mrp.production", domain, ORDER_FIELDS, order="write_date asc")
