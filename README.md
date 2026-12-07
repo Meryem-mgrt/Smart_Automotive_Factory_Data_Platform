@@ -22,9 +22,9 @@ Odoo ⇄ Airflow (API)        Keycloak = authentification (Phase 8)
 | 1 | Infrastructure Docker Compose | fait |
 | 2 | Simulateur + ingestion MQTT/FastAPI | livrée, à tester avec `make check2` |
 | 3 | Airflow + DBT (staging, marts, TRS/MTBF) | livrée, à tester avec `make check3` |
-| 4 | Intégration Odoo | à faire |
-| 5 | IA (anomalies, maintenance prédictive) | à faire |
-| 6 | Power BI | à faire |
+| 4 | Intégration Odoo | fait |
+| 5 | IA (anomalies, maintenance prédictive) | fait |
+| 6 | Power BI | livrée (guide + DAX dans `powerbi/`), à connecter dans Power BI Desktop |
 | 7 | Chatbot | à faire |
 | 8 | Keycloak | à faire |
 | 9 | App mobile | à faire |

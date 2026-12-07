@@ -1,0 +1,76 @@
+// =====================================================================
+// Mesures DAX — Smart Factory (à copier dans une table de mesures Power BI)
+// =====================================================================
+
+// --- Production & Qualité ---
+Total Pieces = SUM('marts oee_by_machine_shift'[total_pieces])
+
+Good Pieces = SUM('marts oee_by_machine_shift'[good_pieces])
+
+Scrap Pieces = SUM('marts oee_by_machine_shift'[scrap_pieces])
+
+Taux de Rebut =
+DIVIDE([Scrap Pieces], [Total Pieces], 0)
+
+Qualite =
+DIVIDE([Good Pieces], [Total Pieces], 0)
+
+// --- Disponibilité & Performance (pondérées par les temps réels) ---
+Temps Disponible (s) = SUM('marts oee_by_machine_shift'[available_s])
+
+Arrets Non Planifies (s) = SUM('marts oee_by_machine_shift'[unplanned_stop_s])
+
+Temps Marche (s) =
+MAX(0, [Temps Disponible (s)] - [Arrets Non Planifies (s)])
+
+Disponibilite =
+DIVIDE([Temps Marche (s)], [Temps Disponible (s)], 0)
+
+Temps Theorique Prod (s) =
+SUMX(
+    'marts oee_by_machine_shift',
+    'marts oee_by_machine_shift'[total_pieces] * 'marts oee_by_machine_shift'[theoretical_cycle_s]
+)
+
+Performance =
+MIN(1, DIVIDE([Temps Theorique Prod (s)], [Temps Marche (s)], 0))
+
+TRS OEE =
+[Disponibilite] * [Performance] * [Qualite]
+
+Cible TRS = 0.85
+
+Ecart Cible TRS =
+[TRS OEE] - [Cible TRS]
+
+// --- Maintenance & Fiabilité ---
+MTBF Moyen (min) =
+AVERAGE('marts mtbf_mttr_by_machine'[mtbf_min])
+
+MTTR Moyen (min) =
+AVERAGE('marts mtbf_mttr_by_machine'[mttr_min])
+
+Total Pannes =
+SUM('marts mtbf_mttr_by_machine'[fault_count])
+
+// --- IA & Odoo ---
+Machines Risque Eleve =
+CALCULATE(
+    COUNTROWS('ml machine_health_latest'),
+    'ml machine_health_latest'[risk_level] = "high"
+)
+
+Machines Risque Moyen =
+CALCULATE(
+    COUNTROWS('ml machine_health_latest'),
+    'ml machine_health_latest'[risk_level] = "medium"
+)
+
+Anomalies Derniere Heure =
+SUM('ml machine_health_latest'[anomalies_last_hour])
+
+Demandes Maintenance Ouvertes =
+CALCULATE(
+    COUNTROWS('odoo_sync maintenance_requests'),
+    'odoo_sync maintenance_requests'[status] IN {"PENDING", "PUSHED"}
+)

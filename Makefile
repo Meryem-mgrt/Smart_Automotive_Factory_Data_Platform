@@ -1,7 +1,7 @@
 # =====================================================================
 # Makefile : raccourcis du projet (toutes les commandes passent par Docker)
 # =====================================================================
-.PHONY: help up down ps logs psql check check2 check3 dbt test reset
+.PHONY: help up down ps logs psql check check2 check3 check5 check6 dbt test reset
 
 help:  ## Liste les commandes
 	@echo "make up     : démarre l'infrastructure (avec build si besoin)"
@@ -39,6 +39,12 @@ check2:  ## Lance le script de vérification Phase 2
 
 check3:  ## Lance le script de vérification Phase 3
 	bash scripts/check_phase3.sh
+
+check5:  ## Lance le script de vérification Phase 5
+	bash scripts/check_phase5.sh
+
+check6:  ## Lance le script de vérification Phase 6 (Power BI)
+	bash scripts/check_phase6.sh
 
 dbt:  ## Lance le pipeline DBT complet dans Docker
 	docker compose -f docker-compose.yml -f dbt/docker-compose.dbt.yml \
